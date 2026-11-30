@@ -25,6 +25,7 @@ struct addHomeworkView: View {
                         .font(.custom("Georgia", size: 20, relativeTo: .headline))
                         .labelStyle(.titleOnly)
                         .padding()
+                        .fixedSize(horizontal: true, vertical: false)
                     
                     TextField("Homework", text: $homeworkName)
                         .padding()
@@ -36,6 +37,7 @@ struct addHomeworkView: View {
                         .font(.custom("Georgia", size: 20, relativeTo: .headline))
                         .labelStyle(.titleOnly)
                         .padding()
+                        .fixedSize(horizontal: true, vertical: false)
                     
                     Menu {
                         Button("English"){
@@ -59,7 +61,8 @@ struct addHomeworkView: View {
                             .padding()
                             .background(.regularMaterial)
                             .clipShape(RoundedRectangle(cornerRadius: 20))
-                            .foregroundStyle(.black)
+                            .foregroundStyle(.foreground)
+                            .fixedSize(horizontal: true, vertical: false)
                     }
                 }
                 
@@ -68,6 +71,7 @@ struct addHomeworkView: View {
                         .font(.custom("Georgia", size: 20, relativeTo: .headline))
                         .labelStyle(.titleOnly)
                         .padding()
+                        .fixedSize(horizontal: true, vertical: false)
                     
                     Menu {
                         if selectedSubject == "English" {
@@ -99,7 +103,8 @@ struct addHomeworkView: View {
                             .padding()
                             .background(.regularMaterial)
                             .clipShape(RoundedRectangle(cornerRadius: 20))
-                            .foregroundStyle(.black)
+                            .foregroundStyle(.foreground)
+                            .fixedSize(horizontal: true, vertical: false)
                     }
                 }
                 
@@ -108,6 +113,7 @@ struct addHomeworkView: View {
                         .font(.custom("Georgia", size: 20, relativeTo: .headline))
                         .labelStyle(.titleOnly)
                         .padding()
+                        .fixedSize(horizontal: true, vertical: false)
                     
                     ZStack{
                         DatePicker("", selection: $selectedDueDate, displayedComponents: .date)

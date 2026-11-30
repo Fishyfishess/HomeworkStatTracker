@@ -29,6 +29,7 @@ struct uploadHomeworkView: View {
                         .font(.custom("Georgia", size: 20, relativeTo: .headline))
                         .labelStyle(.titleOnly)
                         .padding()
+                        .fixedSize(horizontal: true, vertical: false)
                     
                     TextField("Homework", text: $homeworkName)
                         .frame(width: 135)
@@ -41,6 +42,7 @@ struct uploadHomeworkView: View {
                         .font(.custom("Georgia", size: 20, relativeTo: .headline))
                         .labelStyle(.titleOnly)
                         .padding()
+                        .fixedSize(horizontal: true, vertical: false)
                     
                     Menu {
                         Button("English"){
@@ -64,7 +66,7 @@ struct uploadHomeworkView: View {
                             .padding()
                             .background(.regularMaterial)
                             .clipShape(RoundedRectangle(cornerRadius: 20))
-                            .foregroundStyle(.black)
+                            .foregroundStyle(.foreground)
                     }
                 }
                 
@@ -73,6 +75,7 @@ struct uploadHomeworkView: View {
                         .font(.custom("Georgia", size: 20, relativeTo: .headline))
                         .labelStyle(.titleOnly)
                         .padding()
+                        .fixedSize(horizontal: true, vertical: false)
                     
                     Menu {
                         if selectedSubject == "English" {
@@ -104,7 +107,8 @@ struct uploadHomeworkView: View {
                             .padding()
                             .background(.regularMaterial)
                             .clipShape(RoundedRectangle(cornerRadius: 20))
-                            .foregroundStyle(.black)
+                            .foregroundStyle(.foreground)
+                            .fixedSize(horizontal: true, vertical: false)
                     }
                 }
                 
@@ -113,6 +117,7 @@ struct uploadHomeworkView: View {
                         .font(.custom("Georgia", size: 20, relativeTo: .headline))
                         .labelStyle(.titleOnly)
                         .padding()
+                        .fixedSize(horizontal: true, vertical: false)
                     ZStack{
                         DatePicker("", selection: $selectedDueDate, displayedComponents: .date)
                             .frame(width: 235, height: 50)
@@ -131,6 +136,7 @@ struct uploadHomeworkView: View {
                         .font(.custom("Georgia", size: 20, relativeTo: .headline))
                         .labelStyle(.titleOnly)
                         .padding()
+                        .fixedSize(horizontal: true, vertical: false)
                     
                     Menu {
                         Button("5"){
@@ -154,7 +160,8 @@ struct uploadHomeworkView: View {
                             .padding()
                             .background(.regularMaterial)
                             .clipShape(RoundedRectangle(cornerRadius: 20))
-                            .foregroundStyle(.black)
+                            .foregroundStyle(.foreground)
+                            .fixedSize(horizontal: true, vertical: false)
                     }
                 }
                 
@@ -163,6 +170,7 @@ struct uploadHomeworkView: View {
                         .font(.custom("Georgia", size: 20, relativeTo: .headline))
                         .labelStyle(.titleOnly)
                         .padding()
+                        .fixedSize(horizontal: true, vertical: false)
                     
                     Menu {
                         Button("5"){
@@ -186,7 +194,8 @@ struct uploadHomeworkView: View {
                             .padding()
                             .background(.regularMaterial)
                             .clipShape(RoundedRectangle(cornerRadius: 20))
-                            .foregroundStyle(.black)
+                            .foregroundStyle(.foreground)
+                            .fixedSize(horizontal: true, vertical: false)
                     }
                 }
                 
@@ -195,6 +204,7 @@ struct uploadHomeworkView: View {
                         .font(.custom("Georgia", size: 20, relativeTo: .headline))
                         .labelStyle(.titleOnly)
                         .padding()
+                        .fixedSize(horizontal: true, vertical: false)
                     
                     TextField("Time spent (in minutes)", text: $selectedTimeSpent)
                         .frame(width: 190)

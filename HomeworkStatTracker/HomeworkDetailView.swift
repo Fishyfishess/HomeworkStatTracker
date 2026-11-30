@@ -81,7 +81,7 @@ struct HomeworkDetailView: View {
                                     .padding()
                                     .background(.regularMaterial)
                                     .clipShape(RoundedRectangle(cornerRadius: 20))
-                                    .foregroundStyle(.black)
+                                    .foregroundStyle(.foreground)
                             }
                         }
                         HStack{
@@ -108,7 +108,7 @@ struct HomeworkDetailView: View {
                                     .padding()
                                     .background(.regularMaterial)
                                     .clipShape(RoundedRectangle(cornerRadius: 20))
-                                    .foregroundStyle(.black)
+                                    .foregroundStyle(.foreground)
                             }
                         }
                         HStack{
