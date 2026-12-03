@@ -6,207 +6,308 @@
 //
 
 import SwiftUI
-import Foundation
 import SwiftData
 
 struct HomeworkDetailView: View {
     @Environment(\.dismiss) private var dismiss
-    //@Environment(\.modelContext) var context
-    @State var homework : Homework
-    @State var thisRating = "--"
-    @State var thisDifficulty = "--"
-    @State var thisTimeSpent = ""
-    @State var submit = false
-    @State var intPlsAlert = false
-    @State var plsEnterAllFields = false
-    
-    @State var rating = -1.0
-    @State var difficulty = -1.0
-    @State var timeSpent = -1.0
+    @State var homework: Homework
+
+    @State private var selectedRating: Int? = nil
+    @State private var selectedDifficulty: Int? = nil
+    @State private var thisTimeSpent = ""
+    @State private var showSubmissionForm = false
+
+    @State private var intPlsAlert = false
+    @State private var plsEnterAllFields = false
+    @State private var showDeleteConfirm = false
+    @State private var didComplete = false
+
+    private var subjectStyle: SubjectVisual {
+        SubjectVisual.forName(homework.subject)
+    }
+
+    private var matchingSubject: Subject? {
+        appData.shared.subject(named: homework.subject)
+    }
+
+    private var completedCountForType: Int {
+        matchingSubject?.completedCount(for: homework.homeworkType) ?? 0
+    }
+
+    private var avgRating: Double {
+        matchingSubject?.analyzeRating(homeworkType: homework.homeworkType) ?? 0
+    }
+
+    private var avgDifficulty: Double {
+        matchingSubject?.analyzeDifficulty(homeworkType: homework.homeworkType) ?? 0
+    }
+
+    private var avgTimeSpent: Double {
+        matchingSubject?.analyzeTimeSpent(homeworkType: homework.homeworkType) ?? 0
+    }
+
     var body: some View {
-        NavigationStack{
-            VStack{
-                Text("\(homework.homeworkName) (\(homework.homeworkType))")
-                    .font(.custom("Georgia", size: 40, relativeTo: .headline))
-                    .multilineTextAlignment(.center)
-                Text("Due date: \(homework.dueDate.formatted(date: .abbreviated, time: .omitted))")
-                    .font(.custom("Georgia", size: 20, relativeTo: .headline))
-                Text("Subject: \(homework.subject)")
-                    .font(.custom("Georgia", size: 20, relativeTo: .headline))
-                Spacer()
-                Text("Statistics for this homework type below:")
-                    .font(.custom("Georgia", size: 30, relativeTo: .headline))
-                Spacer()
-                if rating == 0 {
-                    Text("Not enough data to show stats. Will be avaliable once enough homework of this type is submitted")
-                        .font(.custom("Georgia", size: 20, relativeTo: .headline))
-                        .multilineTextAlignment(.center)
+        ScrollView {
+            VStack(spacing: 16) {
+                heroCard
+                statsCard
+
+                if showSubmissionForm {
+                    submissionCard
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
                 } else {
-                    Text("Average personal rating: \((rating).formatted(.number.precision(.fractionLength(2))))")
-                        .font(.custom("Georgia", size: 20, relativeTo: .headline))
-                    Text("Average personal difficulty: \((difficulty).formatted(.number.precision(.fractionLength(2))))")
-                        .font(.custom("Georgia", size: 20, relativeTo: .headline))
-                    Text("Average  time spent: \((timeSpent).formatted(.number.precision(.fractionLength(2))))")
-                        .font(.custom("Georgia", size: 20, relativeTo: .headline))
-                }
-                Spacer()
-                //            Text("Average rating: \(homework.avgHomeworkRating) \n Average difficulty: \(homework.avgHomeworkDifficulty)")
-                //                .font(.custom("Georgia", size: 20, relativeTo: .headline))
-                Spacer()
-                if submit{
-                    Text("Submission page")
-                        .font(.custom("Georgia", size: 40, relativeTo: .headline))
-                    VStack(alignment: .leading){
-                        HStack{
-                            Text("Rate this homework")
-                            Menu {
-                                Button("5"){
-                                    thisRating = "5"
-                                }
-                                Button("4"){
-                                    thisRating = "4"
-                                }
-                                Button("3"){
-                                    thisRating = "3"
-                                }
-                                Button("2"){
-                                    thisRating = "2"
-                                }
-                                Button("1"){
-                                    thisRating = "1"
-                                }
-                            } label: {
-                                Label(thisRating, systemImage: "chevron.down")
-                                    .frame(width: 145)
-                                    .padding()
-                                    .background(.regularMaterial)
-                                    .clipShape(RoundedRectangle(cornerRadius: 20))
-                                    .foregroundStyle(.foreground)
-                            }
-                        }
-                        HStack{
-                            Text("Rate difficulty")
-                            Menu {
-                                Button("5"){
-                                    thisDifficulty = "5"
-                                }
-                                Button("4"){
-                                    thisDifficulty = "4"
-                                }
-                                Button("3"){
-                                    thisDifficulty = "3"
-                                }
-                                Button("2"){
-                                    thisDifficulty = "2"
-                                }
-                                Button("1"){
-                                    thisDifficulty = "1"
-                                }
-                            } label: {
-                                Label(thisDifficulty, systemImage: "chevron.down")
-                                    .frame(width: 190)
-                                    .padding()
-                                    .background(.regularMaterial)
-                                    .clipShape(RoundedRectangle(cornerRadius: 20))
-                                    .foregroundStyle(.foreground)
-                            }
-                        }
-                        HStack{
-                            Text("Total time spent")
-                            TextField("enter time (in mins)", text: $thisTimeSpent)
-                                .padding()
-                                .background(.regularMaterial)
-                                .clipShape(RoundedRectangle(cornerRadius: 20))
-                        }
-                    }
-                    .padding()
-                    HStack{
-                        //Text(String(homework.finished))
-                        Button("Finish"){
-                            if thisRating != "--" && thisDifficulty != "--" && thisTimeSpent != ""{
-                                if let z = Int(thisTimeSpent){
-                                    if let x = Int(thisRating) {
-                                        homework.homeworkRating = x
-                                    }
-                                    if let y = Int(thisDifficulty) {
-                                        homework.homeworkDifficulty = y
-                                    }
-                                    homework.timeSpent = z
-                                    for i in 0..<appData.shared.subjects.count {
-                                        if appData.shared.subjects[i].subject == homework.subject{
-                                            appData.shared.subjects[i].homework.append(homework)
-                                        }
-                                    }
-                                    for i in 0..<appData.shared.toDoList.count{
-                                        if appData.shared.toDoList[i].uid == homework.uid {
-                                            appData.shared.toDoList.remove(at: i)
-                                        }
-                                    }
-                                    //try? context.save()
-                                    dismiss()
-                                } else {
-                                    intPlsAlert.toggle()
-                                }
-                            } else {
-                                plsEnterAllFields.toggle()
-                            }
-                        }
-                        .buttonStyle(.borderedProminent)
-                        Button("return"){
-                            dismiss()
-                        }
-                        .buttonStyle(.borderedProminent)
-                    }
-                } else {
-                    HStack{
-                        Button("submit"){
-                            submit.toggle()
-                        }
-                        .buttonStyle(.borderedProminent)
-                        Button("return"){
-                            dismiss()
-                        }
-                        .buttonStyle(.borderedProminent)
-                    }
-                }
-                HStack{
-//                    Button("Mark completed"){
-//                        print("ongoing")
-//                        if let a = appData.shared.subjects[homework.subject]{
-//                            a.homework.append(homework)
-//                            print("success?")
-//                        }
-//                        for i in 0..<appData.shared.toDoList.count{
-//                            if appData.shared.toDoList[i].uid == homework.uid {
-//                                appData.shared.toDoList.remove(at: i)
-//                            }
-//                        }
-//                        dismiss()
-//                    }
-                    //.buttonStyle(.glassProminent)
-                    
+                    actionButtons
                 }
             }
             .padding()
-            .alert("Please enter a number for time spent", isPresented: $intPlsAlert) {
-                
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .background(Color(.systemGroupedBackground))
+        .navigationTitle("Assignment")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(role: .destructive) {
+                    showDeleteConfirm = true
+                } label: {
+                    Image(systemName: "trash")
+                }
+                .accessibilityLabel("Delete Assignment")
             }
-            .alert("Please fill out every field", isPresented: $plsEnterAllFields){
-                
-            }
-            .onAppear {
-                for i in 0..<appData.shared.subjects.count{
-                    if appData.shared.subjects[i].subject == homework.subject{
-                        rating = appData.shared.subjects[i].analyzeRating(homeworkType: homework.homeworkType)
-                        difficulty = appData.shared.subjects[i].analyzeDifficulty(homeworkType: homework.homeworkType)
-                        timeSpent = appData.shared.subjects[i].analyzeTimeSpent(homeworkType: homework.homeworkType)
-                    }
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") {
+                    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
                 }
             }
         }
+        .alert("Invalid Time", isPresented: $intPlsAlert) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Please enter a valid whole number of minutes (0 or greater).")
+        }
+        .alert("Missing Details", isPresented: $plsEnterAllFields) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Please select a rating, difficulty, and time spent before finishing.")
+        }
+        .confirmationDialog(
+            "Remove this assignment from your to-do list?",
+            isPresented: $showDeleteConfirm,
+            titleVisibility: .visible
+        ) {
+            Button("Delete Assignment", role: .destructive) {
+                appData.shared.removeFromToDo(uid: homework.uid)
+                dismiss()
+            }
+            Button("Cancel", role: .cancel) {}
+        }
+        .sensoryFeedback(.success, trigger: didComplete)
+    }
+
+    private var heroCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 12) {
+                SubjectBadge(subject: homework.subject, size: 50)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(subjectStyle.displayName)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(subjectStyle.color)
+
+                    Text(homework.homeworkName)
+                        .font(AppTheme.displayTitleFont(size: 24))
+                        .foregroundStyle(.primary)
+                }
+
+                Spacer(minLength: 0)
+            }
+
+            Divider()
+
+            HStack(spacing: 10) {
+                TagPill(text: homework.homeworkType, color: subjectStyle.color, icon: "tag.fill")
+                DueDateStatusBadge(dueDate: homework.dueDate)
+                Spacer()
+                Text(homework.dueDate.formatted(date: .abbreviated, time: .omitted))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .cardSurface()
+    }
+
+    private var statsCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Type Insights")
+                        .font(.headline)
+                    Text("\(homework.homeworkType) in \(subjectStyle.displayName)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                if completedCountForType > 0 {
+                    TagPill(
+                        text: "\(completedCountForType) logged",
+                        color: .secondary,
+                        icon: "chart.bar.fill"
+                    )
+                }
+            }
+
+            if completedCountForType == 0 {
+                HStack(spacing: 12) {
+                    Image(systemName: "chart.bar.xaxis")
+                        .font(.title2)
+                        .foregroundStyle(subjectStyle.color)
+                        .frame(width: 40, height: 40)
+                        .background(subjectStyle.color.opacity(0.12))
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+
+                    Text("Not enough data yet. Averages for \(homework.homeworkType) will appear once you complete your first one.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(.tertiarySystemGroupedBackground))
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            } else {
+                HStack(spacing: 10) {
+                    StatMetricTile(
+                        title: "Avg Rating",
+                        value: "\(avgRating.formatted(.number.precision(.fractionLength(1))))/5",
+                        icon: "star.fill",
+                        color: .amberAccent
+                    )
+                    StatMetricTile(
+                        title: "Difficulty",
+                        value: "\(avgDifficulty.formatted(.number.precision(.fractionLength(1))))/5",
+                        icon: "gauge.with.needle.fill",
+                        color: .orange
+                    )
+                    StatMetricTile(
+                        title: "Avg Time",
+                        value: "\(Int(avgTimeSpent.rounded()))m",
+                        icon: "clock.fill",
+                        color: .indigo
+                    )
+                }
+            }
+        }
+        .cardSurface()
+    }
+
+    private var actionButtons: some View {
+        VStack(spacing: 10) {
+            Button {
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                    showSubmissionForm = true
+                }
+            } label: {
+                Label("Complete & Log Assignment", systemImage: "checkmark.circle.fill")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(subjectStyle.color)
+        }
+    }
+
+    private var submissionCard: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack {
+                Text("Log Completion")
+                    .font(AppTheme.displayTitleFont(size: 20))
+                Spacer()
+                Button("Cancel") {
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+                        showSubmissionForm = false
+                    }
+                }
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.secondary)
+            }
+
+            ScalePillSelector(
+                title: "Your Rating",
+                icon: "star.fill",
+                accentColor: .amberAccent,
+                labels: AppTheme.ratingLabels,
+                selection: $selectedRating
+            )
+
+            Divider()
+
+            ScalePillSelector(
+                title: "Difficulty",
+                icon: "gauge.with.needle.fill",
+                accentColor: .orange,
+                labels: AppTheme.difficultyLabels,
+                selection: $selectedDifficulty
+            )
+
+            Divider()
+
+            TimeSpentInputSection(minutesText: $thisTimeSpent, accentColor: subjectStyle.color)
+
+            Button {
+                submitHomework()
+            } label: {
+                Label("Finish & Save", systemImage: "checkmark.seal.fill")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(subjectStyle.color)
+        }
+        .cardSurface()
+    }
+
+    private func submitHomework() {
+        guard let rating = selectedRating,
+              let difficulty = selectedDifficulty,
+              !thisTimeSpent.trimmingCharacters(in: .whitespaces).isEmpty else {
+            plsEnterAllFields = true
+            return
+        }
+
+        guard let minutes = Int(thisTimeSpent.trimmingCharacters(in: .whitespaces)), minutes >= 0 else {
+            intPlsAlert = true
+            return
+        }
+
+        homework.homeworkRating = rating
+        homework.homeworkDifficulty = difficulty
+        homework.timeSpent = minutes
+
+        appData.shared.addCompletedHomework(homework)
+        appData.shared.removeFromToDo(uid: homework.uid)
+        didComplete.toggle()
+        dismiss()
     }
 }
 
+extension Color {
+    static let amberAccent = Color(red: 0.90, green: 0.62, blue: 0.08)
+}
+
 #Preview {
-    HomeworkDetailView(homework: Homework(homeworkType: "N/A", homeworkName: "N/A", homeworkRating: 2, homeworkDifficulty: 3, subject: "N/A", dueDate: Date.distantPast, timeSpent: 0))
+    NavigationStack {
+        HomeworkDetailView(
+            homework: Homework(
+                homeworkType: "Essay",
+                homeworkName: "Rhetorical Analysis",
+                homeworkRating: -1,
+                homeworkDifficulty: -1,
+                subject: "English",
+                dueDate: .now,
+                timeSpent: 0
+            )
+        )
+    }
 }

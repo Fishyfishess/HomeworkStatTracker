@@ -7,271 +7,155 @@
 
 import SwiftUI
 import SwiftData
+
 struct uploadHomeworkView: View {
-    //@Environment(\.modelContext) var context
-    @State var selectedSubject = "--"
-    @State var selectedHomeworkType = "--"
-    @State var selectedDueDate = Date.now
-    @State var homeworkName = ""
-    @State var selectedPersonalDifficulty = "--"
-    @State var selectedhomeworkRating = "--"
-    @State var selectedTimeSpent = ""
-    @State var intPlsAlert = false
-    @State var plsEnterAllFields = false
+    @State private var selectedSubject = ""
+    @State private var selectedHomeworkType = ""
+    @State private var selectedDueDate = Date.now
+    @State private var homeworkName = ""
+    @State private var selectedDifficulty: Int? = nil
+    @State private var selectedRating: Int? = nil
+    @State private var selectedTimeSpent = ""
+
+    @State private var intPlsAlert = false
+    @State private var plsEnterAllFields = false
+    @State private var showSuccessBanner = false
+    @State private var lastUploadedName = ""
+    @State private var uploadCount = 0
+
+    private var activeTint: Color {
+        selectedSubject.isEmpty ? AppTheme.accent : SubjectVisual.forName(selectedSubject).color
+    }
+
     var body: some View {
-        VStack{
-            Text("Upload old homework")
-                .font(.custom("Georgia", size: 40, relativeTo: .headline))
-            Spacer()
-            VStack(alignment: .leading){
-                HStack{
-                    Label("Homework Name:", image: "")
-                        .font(.custom("Georgia", size: 20, relativeTo: .headline))
-                        .labelStyle(.titleOnly)
-                        .padding()
-                        .fixedSize(horizontal: true, vertical: false)
-                    
-                    TextField("Homework", text: $homeworkName)
-                        .frame(width: 135)
-                        .padding()
-                        .background(.regularMaterial)
-                        .clipShape(RoundedRectangle(cornerRadius: 20))
-                }
-                HStack{
-                    Label("Subject:", image: "")
-                        .font(.custom("Georgia", size: 20, relativeTo: .headline))
-                        .labelStyle(.titleOnly)
-                        .padding()
-                        .fixedSize(horizontal: true, vertical: false)
-                    
-                    Menu {
-                        Button("English"){
-                            selectedSubject = "English"
-                        }
-                        Button("Math"){
-                            selectedSubject = "Math"
-                        }
-                        Button("Science"){
-                            selectedSubject = "Science"
-                        }
-                        Button("Social sciences"){
-                            selectedSubject = "Social science"
-                        }
-                        Button("Computer science"){
-                            selectedSubject = "Computer science"
-                        }
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Upload Past Homework")
+                            .font(AppTheme.displayTitleFont(size: 30))
+                        Text("Log previously completed assignments to improve your subject averages.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    HomeworkBasicsCard(
+                        homeworkName: $homeworkName,
+                        selectedSubject: $selectedSubject,
+                        selectedHomeworkType: $selectedHomeworkType,
+                        selectedDueDate: $selectedDueDate
+                    )
+
+                    VStack(alignment: .leading, spacing: 18) {
+                        ScalePillSelector(
+                            title: "Personal Difficulty",
+                            icon: "gauge.with.needle.fill",
+                            accentColor: .orange,
+                            labels: AppTheme.difficultyLabels,
+                            selection: $selectedDifficulty
+                        )
+
+                        Divider()
+
+                        ScalePillSelector(
+                            title: "Homework Rating",
+                            icon: "star.fill",
+                            accentColor: .amberAccent,
+                            labels: AppTheme.ratingLabels,
+                            selection: $selectedRating
+                        )
+
+                        Divider()
+
+                        TimeSpentInputSection(minutesText: $selectedTimeSpent, accentColor: activeTint)
+                    }
+                    .cardSurface()
+
+                    Button {
+                        uploadHomework()
                     } label: {
-                        Label(selectedSubject, systemImage: "chevron.down")
-                            .frame(width: 225)
-                            .padding()
-                            .background(.regularMaterial)
-                            .clipShape(RoundedRectangle(cornerRadius: 20))
-                            .foregroundStyle(.foreground)
+                        Label("Upload Homework", systemImage: "square.and.arrow.up.fill")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
                     }
+                    .buttonStyle(.borderedProminent)
+                    .tint(activeTint)
                 }
-                
-                HStack{
-                    Label("Homework Type:", image: "")
-                        .font(.custom("Georgia", size: 20, relativeTo: .headline))
-                        .labelStyle(.titleOnly)
-                        .padding()
-                        .fixedSize(horizontal: true, vertical: false)
-                    
-                    Menu {
-                        if selectedSubject == "English" {
-                            Button("Essay"){
-                                selectedHomeworkType = "Essay"
-                            }
-                        } else if selectedSubject == "Math" {
-                            Button("Webassign"){
-                                selectedHomeworkType = "Webassign"
-                            }
-                        } else if selectedSubject == "Science" {
-                            Button("Worksheet"){
-                                selectedHomeworkType = "Worksheet"
-                            }
-                        } else if selectedSubject == "Social science" {
-                            Button("Reading"){
-                                selectedHomeworkType = "Reading"
-                            }
-                        } else if selectedSubject == "Computer science" {
-                            Button("kill the bugs"){
-                                selectedHomeworkType = "kill the bugs"
-                            }
-                        } else {
-                            Text("select a subject first")
-                        }
-                    } label: {
-                        Label(selectedHomeworkType, systemImage: "chevron.down")
-                            .frame(width: 140)
-                            .padding()
-                            .background(.regularMaterial)
-                            .clipShape(RoundedRectangle(cornerRadius: 20))
-                            .foregroundStyle(.foreground)
-                            .fixedSize(horizontal: true, vertical: false)
-                    }
-                }
-                
-                HStack{
-                    Label("Due Date: ", image: "")
-                        .font(.custom("Georgia", size: 20, relativeTo: .headline))
-                        .labelStyle(.titleOnly)
-                        .padding()
-                        .fixedSize(horizontal: true, vertical: false)
-                    ZStack{
-                        DatePicker("", selection: $selectedDueDate, displayedComponents: .date)
-                            .frame(width: 235, height: 50)
-                            .labelsHidden()
-                            .blendMode(.destinationOver)
-                            .background(.regularMaterial)
-                            .clipShape(RoundedRectangle(cornerRadius: 20))
-                            .overlay {
-                                Label(selectedDueDate.formatted(date: .abbreviated, time: .omitted), systemImage: "chevron.down")
-                            }
-                    }
-                }
-                
-                HStack{
-                    Label("Personal Difficulty:", image: "")
-                        .font(.custom("Georgia", size: 20, relativeTo: .headline))
-                        .labelStyle(.titleOnly)
-                        .padding()
-                        .fixedSize(horizontal: true, vertical: false)
-                    
-                    Menu {
-                        Button("5"){
-                            selectedPersonalDifficulty = "5"
-                        }
-                        Button("4"){
-                            selectedPersonalDifficulty = "4"
-                        }
-                        Button("3"){
-                            selectedPersonalDifficulty = "3"
-                        }
-                        Button("2"){
-                            selectedPersonalDifficulty = "2"
-                        }
-                        Button("1"){
-                            selectedPersonalDifficulty = "1"
-                        }
-                    } label: {
-                        Label(selectedPersonalDifficulty, systemImage: "chevron.down")
-                            .frame(width: 125)
-                            .padding()
-                            .background(.regularMaterial)
-                            .clipShape(RoundedRectangle(cornerRadius: 20))
-                            .foregroundStyle(.foreground)
-                            .fixedSize(horizontal: true, vertical: false)
-                    }
-                }
-                
-                HStack{
-                    Label("Homework Rating:", image: "")
-                        .font(.custom("Georgia", size: 20, relativeTo: .headline))
-                        .labelStyle(.titleOnly)
-                        .padding()
-                        .fixedSize(horizontal: true, vertical: false)
-                    
-                    Menu {
-                        Button("5"){
-                            selectedhomeworkRating = "5"
-                        }
-                        Button("4"){
-                            selectedhomeworkRating = "4"
-                        }
-                        Button("3"){
-                            selectedhomeworkRating = "3"
-                        }
-                        Button("2"){
-                            selectedhomeworkRating = "2"
-                        }
-                        Button("1"){
-                            selectedhomeworkRating = "1"
-                        }
-                    } label: {
-                        Label(selectedhomeworkRating, systemImage: "chevron.down")
-                            .frame(width: 125)
-                            .padding()
-                            .background(.regularMaterial)
-                            .clipShape(RoundedRectangle(cornerRadius: 20))
-                            .foregroundStyle(.foreground)
-                            .fixedSize(horizontal: true, vertical: false)
-                    }
-                }
-                
-                HStack{
-                    Label("Time spent:", image: "")
-                        .font(.custom("Georgia", size: 20, relativeTo: .headline))
-                        .labelStyle(.titleOnly)
-                        .padding()
-                        .fixedSize(horizontal: true, vertical: false)
-                    
-                    TextField("Time spent (in minutes)", text: $selectedTimeSpent)
-                        .frame(width: 190)
-                        .padding()
-                        .background(.regularMaterial)
-                        .clipShape(RoundedRectangle(cornerRadius: 20))
+                .padding()
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .background(Color(.systemGroupedBackground))
+            .navigationBarTitleDisplayMode(.inline)
+            .overlay(alignment: .top) {
+                if showSuccessBanner {
+                    SuccessBanner(message: "Uploaded \"\(lastUploadedName)\"")
+                        .padding(.horizontal)
+                        .padding(.top, 8)
+                        .transition(.move(edge: .top).combined(with: .opacity))
                 }
             }
-            Spacer()
-            Button("Upload Homework"){
-                if homeworkName != "" && selectedSubject != "--" && selectedHomeworkType != "--" && selectedPersonalDifficulty != "--" && selectedhomeworkRating != "--" && selectedTimeSpent != "" {
-                    if let x = Int(selectedTimeSpent){
-                        let tempRating = Int(selectedhomeworkRating) ?? -1
-                        let tempDifficulty = Int(selectedPersonalDifficulty) ?? -1
-                        if tempRating != -1 && tempDifficulty != -1 {
-                            let temp = Homework(homeworkType: selectedHomeworkType, homeworkName: homeworkName, homeworkRating: tempRating, homeworkDifficulty: tempDifficulty, subject: selectedSubject, dueDate: selectedDueDate, timeSpent: x)
-                            
-                            for i in 0..<appData.shared.subjects.count {
-                                if appData.shared.subjects[i].subject == temp.subject{
-                                    appData.shared.subjects[i].homework.append(temp)
-                                    print("done yo")
-                                }
-                            }
-                            
-                            print("success?")
-                            //try? context.save()
-                            selectedSubject = "--"
-                            selectedHomeworkType = "--"
-                            selectedDueDate = Date.now
-                            homeworkName = ""
-                            selectedPersonalDifficulty = "--"
-                            selectedhomeworkRating = "--"
-                            selectedTimeSpent = ""
-                        }
-                    } else {
-                        intPlsAlert.toggle()
-                    }
-                } else {
-                    plsEnterAllFields.toggle()
-                }
+            .alert("Invalid Time", isPresented: $intPlsAlert) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Please enter a valid whole number of minutes (0 or greater).")
             }
-            .buttonStyle(.borderedProminent)
-            
-//            Button("testing"){
-//                let temp = Homework(homeworkType: "Essay", homeworkName: "essay ehh", homeworkRating: 5, homeworkDifficulty: 5, subject: "English", dueDate: selectedDueDate, timeSpent: 50)
-//                let temp1 = Homework(homeworkType: "Essay", homeworkName: "essay ahh", homeworkRating: 4, homeworkDifficulty: 4, subject: "English", dueDate: selectedDueDate, timeSpent: 50)
-//                let temp2 = Homework(homeworkType: "Essay", homeworkName: "essay hah", homeworkRating: 3, homeworkDifficulty: 3, subject: "English", dueDate: selectedDueDate, timeSpent: 50)
-//                let temp3 = Homework(homeworkType: "Essay", homeworkName: "essay aha", homeworkRating: 2, homeworkDifficulty: 2, subject: "English", dueDate: selectedDueDate, timeSpent: 50)
-//                let temp4 = Homework(homeworkType: "Essay", homeworkName: "essay hoho", homeworkRating: 1, homeworkDifficulty: 1, subject: "English", dueDate: selectedDueDate, timeSpent: 40)
-//                
-//                for i in 0..<appData.shared.subjects.count {
-//                    if appData.shared.subjects[i].subject == "English"{
-//                        appData.shared.subjects[i].homework.append(temp1)
-//                        appData.shared.subjects[i].homework.append(temp1)
-//                        appData.shared.subjects[i].homework.append(temp2)
-//                        appData.shared.subjects[i].homework.append(temp3)
-//                        appData.shared.subjects[i].homework.append(temp4)
-//                    }
-//                }
-//            }
+            .alert("Missing Information", isPresented: $plsEnterAllFields) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Please complete every field before uploading.")
+            }
+            .sensoryFeedback(.success, trigger: uploadCount)
         }
-        .padding()
-        .alert("Please enter a number for time spent", isPresented: $intPlsAlert) {
-            
+    }
+
+    private func uploadHomework() {
+        let trimmedName = homeworkName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedTime = selectedTimeSpent.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        guard !trimmedName.isEmpty,
+              !selectedSubject.isEmpty,
+              !selectedHomeworkType.isEmpty,
+              let difficulty = selectedDifficulty,
+              let rating = selectedRating,
+              !trimmedTime.isEmpty else {
+            plsEnterAllFields = true
+            return
         }
-        .alert("Please fill out every field", isPresented: $plsEnterAllFields){
-            
+
+        guard let minutes = Int(trimmedTime), minutes >= 0 else {
+            intPlsAlert = true
+            return
+        }
+
+        let item = Homework(
+            homeworkType: selectedHomeworkType,
+            homeworkName: trimmedName,
+            homeworkRating: rating,
+            homeworkDifficulty: difficulty,
+            subject: selectedSubject,
+            dueDate: selectedDueDate,
+            timeSpent: minutes
+        )
+        appData.shared.addCompletedHomework(item)
+
+        lastUploadedName = trimmedName
+        selectedSubject = ""
+        selectedHomeworkType = ""
+        selectedDueDate = .now
+        homeworkName = ""
+        selectedDifficulty = nil
+        selectedRating = nil
+        selectedTimeSpent = ""
+        uploadCount += 1
+
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+            showSuccessBanner = true
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+            withAnimation(.easeOut(duration: 0.25)) {
+                showSuccessBanner = false
+            }
         }
     }
 }

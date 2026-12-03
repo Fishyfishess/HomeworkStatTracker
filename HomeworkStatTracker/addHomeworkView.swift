@@ -7,147 +7,105 @@
 
 import SwiftUI
 import SwiftData
+
 struct addHomeworkView: View {
-    //@Environment(\.modelContext) var context
-    @State var selectedSubject = "--"
-    @State var selectedHomeworkType = "--"
-    @State var selectedDueDate = Date.now
-    @State var homeworkName = ""
-    @State var plsFillOutAllFields = false
+    @State private var selectedSubject = ""
+    @State private var selectedHomeworkType = ""
+    @State private var selectedDueDate = Date.now
+    @State private var homeworkName = ""
+    @State private var plsFillOutAllFields = false
+    @State private var showSuccessBanner = false
+    @State private var lastAddedName = ""
+    @State private var addCount = 0
+
+    private var activeTint: Color {
+        selectedSubject.isEmpty ? AppTheme.accent : SubjectVisual.forName(selectedSubject).color
+    }
+
     var body: some View {
-        VStack{
-            Text("Add new homework")
-                .font(.custom("Georgia", size: 40, relativeTo: .headline))
-            Spacer()
-            VStack(alignment: .leading){
-                HStack{
-                    Label("Homework Name:", image: "")
-                        .font(.custom("Georgia", size: 20, relativeTo: .headline))
-                        .labelStyle(.titleOnly)
-                        .padding()
-                        .fixedSize(horizontal: true, vertical: false)
-                    
-                    TextField("Homework", text: $homeworkName)
-                        .padding()
-                        .background(.regularMaterial)
-                        .clipShape(RoundedRectangle(cornerRadius: 20))
-                }
-                HStack{
-                    Label("Subject:", image: "")
-                        .font(.custom("Georgia", size: 20, relativeTo: .headline))
-                        .labelStyle(.titleOnly)
-                        .padding()
-                        .fixedSize(horizontal: true, vertical: false)
-                    
-                    Menu {
-                        Button("English"){
-                            selectedSubject = "English"
-                        }
-                        Button("Math"){
-                            selectedSubject = "Math"
-                        }
-                        Button("Science"){
-                            selectedSubject = "Science"
-                        }
-                        Button("Social sciences"){
-                            selectedSubject = "Social science"
-                        }
-                        Button("Computer science"){
-                            selectedSubject = "Computer science"
-                        }
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Add New Homework")
+                            .font(AppTheme.displayTitleFont(size: 30))
+                        Text("Schedule an upcoming assignment on your to-do list.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    HomeworkBasicsCard(
+                        homeworkName: $homeworkName,
+                        selectedSubject: $selectedSubject,
+                        selectedHomeworkType: $selectedHomeworkType,
+                        selectedDueDate: $selectedDueDate
+                    )
+
+                    Button {
+                        addHomework()
                     } label: {
-                        Label(selectedSubject, systemImage: "chevron.down")
-                            .frame(width: 225)
-                            .padding()
-                            .background(.regularMaterial)
-                            .clipShape(RoundedRectangle(cornerRadius: 20))
-                            .foregroundStyle(.foreground)
-                            .fixedSize(horizontal: true, vertical: false)
+                        Label("Add to To-Do List", systemImage: "plus.circle.fill")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
                     }
+                    .buttonStyle(.borderedProminent)
+                    .tint(activeTint)
                 }
-                
-                HStack{
-                    Label("Homework Type:", image: "")
-                        .font(.custom("Georgia", size: 20, relativeTo: .headline))
-                        .labelStyle(.titleOnly)
-                        .padding()
-                        .fixedSize(horizontal: true, vertical: false)
-                    
-                    Menu {
-                        if selectedSubject == "English" {
-                            Button("Essay"){
-                                selectedHomeworkType = "Essay"
-                            }
-                        } else if selectedSubject == "Math" {
-                            Button("Webassign"){
-                                selectedHomeworkType = "Webassign"
-                            }
-                        } else if selectedSubject == "Science" {
-                            Button("Worksheet"){
-                                selectedHomeworkType = "Worksheet"
-                            }
-                        } else if selectedSubject == "Social science" {
-                            Button("Reading"){
-                                selectedHomeworkType = "Reading"
-                            }
-                        } else if selectedSubject == "Computer science" {
-                            Button("kill the bugs"){
-                                selectedHomeworkType = "kill the bugs"
-                            }
-                        } else {
-                            Text("select a subject first")
-                        }
-                    } label: {
-                        Label(selectedHomeworkType, systemImage: "chevron.down")
-                            .frame(width: 140)
-                            .padding()
-                            .background(.regularMaterial)
-                            .clipShape(RoundedRectangle(cornerRadius: 20))
-                            .foregroundStyle(.foreground)
-                            .fixedSize(horizontal: true, vertical: false)
-                    }
-                }
-                
-                HStack{
-                    Label("Due Date: ", image: "")
-                        .font(.custom("Georgia", size: 20, relativeTo: .headline))
-                        .labelStyle(.titleOnly)
-                        .padding()
-                        .fixedSize(horizontal: true, vertical: false)
-                    
-                    ZStack{
-                        DatePicker("", selection: $selectedDueDate, displayedComponents: .date)
-                            .frame(width: 230, height: 50)
-                            .labelsHidden()
-                            .blendMode(.destinationOver)
-                            .background(.regularMaterial)
-                            .clipShape(RoundedRectangle(cornerRadius: 20))
-                            .overlay {
-                                Label(selectedDueDate.formatted(date: .abbreviated, time: .omitted), systemImage: "chevron.down")
-                            }
-                    }
-                }
-                
+                .padding()
             }
-            Spacer()
-            Button("Add Homework"){
-                if homeworkName != "" && selectedSubject != "--" && selectedHomeworkType != "--"{
-                    let temp = Homework(homeworkType: selectedHomeworkType, homeworkName: homeworkName, homeworkRating: -1, homeworkDifficulty: -1, subject: selectedSubject, dueDate: selectedDueDate, timeSpent: 0)
-                    appData.shared.toDoList.append(temp)
-                    //try? context.save()
-                    selectedSubject = "--"
-                    selectedHomeworkType = "--"
-                    selectedDueDate = Date.now
-                    homeworkName = ""
-                } else {
-                    plsFillOutAllFields.toggle()
+            .scrollDismissesKeyboard(.interactively)
+            .background(Color(.systemGroupedBackground))
+            .navigationBarTitleDisplayMode(.inline)
+            .overlay(alignment: .top) {
+                if showSuccessBanner {
+                    SuccessBanner(message: "Added \"\(lastAddedName)\"")
+                        .padding(.horizontal)
+                        .padding(.top, 8)
+                        .transition(.move(edge: .top).combined(with: .opacity))
                 }
             }
-            .buttonStyle(.borderedProminent)
+            .alert("Missing Information", isPresented: $plsFillOutAllFields) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Please enter an assignment name and choose a subject and homework type.")
+            }
+            .sensoryFeedback(.success, trigger: addCount)
         }
-        .padding()
-        .alert("Please fill out every field", isPresented: $plsFillOutAllFields) {
-            
+    }
+
+    private func addHomework() {
+        let trimmedName = homeworkName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedName.isEmpty, !selectedSubject.isEmpty, !selectedHomeworkType.isEmpty else {
+            plsFillOutAllFields = true
+            return
+        }
+
+        let item = Homework(
+            homeworkType: selectedHomeworkType,
+            homeworkName: trimmedName,
+            homeworkRating: -1,
+            homeworkDifficulty: -1,
+            subject: selectedSubject,
+            dueDate: selectedDueDate,
+            timeSpent: 0
+        )
+        appData.shared.toDoList.append(item)
+
+        lastAddedName = trimmedName
+        selectedSubject = ""
+        selectedHomeworkType = ""
+        selectedDueDate = .now
+        homeworkName = ""
+        addCount += 1
+
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+            showSuccessBanner = true
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+            withAnimation(.easeOut(duration: 0.25)) {
+                showSuccessBanner = false
+            }
         }
     }
 }

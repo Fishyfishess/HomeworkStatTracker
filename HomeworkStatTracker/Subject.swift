@@ -22,45 +22,35 @@ class Subject{
         self.subject = subject
     }
     
+    private func average(for homeworkType: String, value: (Homework) -> Int) -> Double {
+        let matching = homework.filter { $0.homeworkType == homeworkType }
+        guard !matching.isEmpty else { return 0 }
+        let total = matching.reduce(0.0) { $0 + Double(value($1)) }
+        return total / Double(matching.count)
+    }
+
+    func completedCount(for homeworkType: String) -> Int {
+        homework.filter { $0.homeworkType == homeworkType }.count
+    }
+
     func analyzeRating(homeworkType: String) -> Double {
-        var totalRating = 0.0
-        for i in 0..<homework.count {
-            if homework[i].homeworkType == homeworkType{
-                totalRating += Double((homework[i].homeworkRating))
-            }
-        }
-        if totalRating != 0.0{
-            return totalRating / Double(homework.count)
-        } else {
-            return 0
-        }
+        average(for: homeworkType) { $0.homeworkRating }
     }
-    
+
     func analyzeDifficulty(homeworkType: String) -> Double {
-        var totalDifficulty = 0.0
-        for i in 0..<homework.count {
-            if homework[i].homeworkType == homeworkType{
-                totalDifficulty += Double((homework[i].homeworkDifficulty))
-            }
-        }
-        if totalDifficulty != 0.0{
-            return totalDifficulty / Double(homework.count)
-        } else {
-            return 0
-        }
+        average(for: homeworkType) { $0.homeworkDifficulty }
     }
-    
+
     func analyzeTimeSpent(homeworkType: String) -> Double {
-        var totalTimeSpent = 0.0
-        for i in 0..<homework.count {
-            if homework[i].homeworkType == homeworkType{
-                totalTimeSpent += Double((homework[i].timeSpent))
-            }
-        }
-        if totalTimeSpent != 0.0{
-            return totalTimeSpent / Double(homework.count)
-        } else {
-            return 0
-        }
+        average(for: homeworkType) { $0.timeSpent }
+    }
+
+    var totalTimeSpent: Int {
+        homework.reduce(0) { $0 + $1.timeSpent }
+    }
+
+    var overallAverageRating: Double {
+        guard !homework.isEmpty else { return 0 }
+        return Double(homework.reduce(0) { $0 + $1.homeworkRating }) / Double(homework.count)
     }
 }
